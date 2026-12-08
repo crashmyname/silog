@@ -72,6 +72,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 }
 .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid-4 > .field, .grid-3 > .field{min-width:0}  /* cegah select melebarkan kolom grid */
 @media(max-width:900px){.grid-4{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr}}
 
 /* Cycle card */
@@ -101,14 +102,15 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .status-cancelled{background:var(--line-soft);color:var(--text-3)}
 
 /* Item table */
-.items-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+.items-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;margin-top:10px}
 .items-table th{
   text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;
   color:var(--text-3);padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);
 }
 .items-table td{padding:8px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
 .items-table td input{padding:6px 8px;font-size:12.5px;width:100%}
-.items-table td .sm{width:90px}
+.items-table td .sm{width:100%}
+.items-table td:first-child{min-width:0}
 
 .empty{padding:44px 16px;text-align:center}
 .empty i{font-size:32px;color:var(--text-3);display:block;margin-bottom:12px;opacity:.55}
@@ -124,14 +126,17 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .toast.show{transform:translate(-50%,0);opacity:1}
 .toast.ok{border-color:var(--green);color:var(--green)}
 .toast.err{border-color:var(--red);color:var(--red)}
+
 /* ===== Select2 theme ===== */
-.select2-container{width:100%!important}
+.select2-container{width:100%!important;max-width:100%}
 .select2-container--default .select2-selection--single{
   height:auto;min-height:38px;display:flex;align-items:center;
   background:var(--panel);border:1px solid var(--line);border-radius:8px;transition:.15s;
 }
 .select2-container--default .select2-selection--single .select2-selection__rendered{
-  color:var(--text);font-size:13.5px;line-height:1.5;padding:6px 30px 6px 12px;width:100%;
+  color:var(--text);font-size:13.5px;line-height:1.5;padding:6px 30px 6px 12px;
+  width:100%;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;   /* teks terpilih dipotong ..., tidak melebar */
 }
 .select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--text-3)}
 .select2-container--default .select2-selection--single .select2-selection__arrow{height:100%;top:0;right:6px}
@@ -144,33 +149,21 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .select2-dropdown{
   background:var(--panel);color:var(--text);border:1px solid var(--line);
   border-radius:8px;box-shadow:0 14px 36px rgba(15,23,42,.18);overflow:hidden;
+  max-width:min(520px,92vw);
 }
+.select2-dropdown.select2-wide{min-width:min(420px,92vw)}   /* dropdown ICS dibuat lebih lega */
 .select2-container--default .select2-search--dropdown{padding:8px}
 .select2-container--default .select2-search--dropdown .select2-search__field{
   background:var(--panel);color:var(--text);border:1px solid var(--line);
   border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit;
 }
 .select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:none;border-color:var(--accent)}
-.select2-results__option{font-size:13px;padding:8px 12px}
+.select2-results__option{
+  font-size:13px;padding:8px 12px;
+  white-space:normal;word-break:break-word;line-height:1.4;   /* teks panjang turun baris */
+}
 .select2-container--default .select2-results__option--selected{background:var(--accent-soft);color:var(--accent)}
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable{background:var(--accent);color:#fff}
-.items-table th:first-child{width:38%}
-.items-table td:first-child{min-width:0}
-.items-table td .select2-container{min-width:0;max-width:100%}
-
-/* teks panjang di dropdown turun baris, bukan melebar */
-.select2-dropdown{max-width:min(520px,92vw)}
-.select2-results__option{
-  white-space:normal;
-  word-break:break-word;
-  line-height:1.4;
-}
-
-/* teks terpilih dipotong dengan titik-titik, tidak mendorong lebar */
-.select2-container--default .select2-selection--single .select2-selection__rendered{
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.select2-dropdown.select2-wide{min-width:420px}
 </style>
 </head>
 <body>
@@ -240,7 +233,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 <!-- MODAL PREVIEW IMPORT -->
 <div id="previewModal" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.7);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;">
   <div style="background:var(--panel);border-radius:12px;width:100%;max-width:1100px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.3);">
-    
+
     <!-- HEADER -->
     <div style="padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
       <h3 style="font-size:16px;font-weight:800;color:var(--text);"><i class="fa-solid fa-file-excel" style="color:var(--green)"></i> Preview Import</h3>
@@ -323,20 +316,39 @@ function initSelect2(root, opts = {}) {
     const firstOpt = this.options[0];
     const placeholder = firstOpt && firstOpt.value === '' ? firstOpt.text : '';
     const isStatus = this.dataset.role === 'status';
+    const isItem   = this.dataset.role === 'item_id';
 
-    const isItem = this.dataset.role === 'item_id';
     $el.select2({
       width: '100%',
       placeholder: placeholder,
-      minimumResultsForSearch: isStatus ? Infinity : 0,
-      dropdownCssClass: isItem ? 'select2-wide' : '',
+      minimumResultsForSearch: isStatus ? Infinity : 0, // status cuma 6 pilihan, search tidak perlu
       language: {
         noResults: () => 'Data tidak ditemukan',
         searching: () => 'Mencari…',
       },
       ...opts,
     });
+
+    $el.on('select2:open', function () {
+      // dropdown ICS dibuat lebih lebar (dropdownCssClass tidak didukung di build standar)
+      if (isItem) {
+        const dd = $el.data('select2')?.$dropdown;
+        if (dd) dd.addClass('select2-wide');
+      }
+      // fix: kotak search tidak auto-focus di jQuery 3.6+ + Select2 4.0.13
+      setTimeout(() => {
+        const f = document.querySelector('.select2-container--open .select2-search__field');
+        if (f) f.focus();
+      }, 0);
+    });
   });
+}
+
+// tanggal lokal (bukan UTC) dalam format YYYY-MM-DD
+function todayLocal() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 /* ============================================================
@@ -349,7 +361,7 @@ let activeCustomerId = null;
 let activeCustomer   = null;
 let deliveriesByCycle = {};
 
-// ✅ FIX: cache status hasil save terakhir, dipakai sebagai fallback kalau
+// cache status hasil save terakhir, dipakai sebagai fallback kalau
 // server tidak mengembalikan nilai status untuk cycle tertentu.
 const lastSavedStatus = {};
 
@@ -362,13 +374,13 @@ const STATUS_OPTIONS = [
   { v: 'cancelled',  l: 'Cancelled' },
 ];
 
-// ✅ FIX: normalisasi status dari berbagai bentuk (null, kosong, uppercase)
+// normalisasi status dari berbagai bentuk (null, kosong, uppercase)
 function normalizeStatus(raw) {
   const s = String(raw ?? '').toLowerCase().trim();
   return STATUS_OPTIONS.find(o => o.v === s) ? s : '';
 }
 
-// ✅ FIX: normalisasi key cycle supaya cocok untuk customer_cycle_id / cycle_id, number/string
+// normalisasi key cycle supaya cocok untuk customer_cycle_id / cycle_id, number/string
 function cycleKeyOf(c) {
   return c?.customer_cycle_id ?? c?.cycle_id ?? c?.id ?? null;
 }
@@ -411,7 +423,7 @@ $('fileImport').addEventListener('change', async function() {
     currentImportFile = file;
     const btn = $('btnImportExcel');
     const originalHtml = btn.innerHTML;
-    
+
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menganalisa…';
 
@@ -431,7 +443,7 @@ $('fileImport').addEventListener('change', async function() {
         });
 
         const json = await res.json();
-        
+
         if (!res.ok) throw new Error(json.errors ? Object.values(json.errors)[0] : (json.message || 'Gagal analisa'));
 
         renderPreview(json.rows);
@@ -450,7 +462,7 @@ $('fileImport').addEventListener('change', async function() {
 function renderPreview(rows) {
     const tbody = $('previewTableBody');
     let validCount = 0, invalidCount = 0;
-    
+
     tbody.innerHTML = rows.map(r => {
         if (r.is_valid) validCount++;
         else invalidCount++;
@@ -514,7 +526,7 @@ $('btnProcessImport').addEventListener('click', async () => {
         });
 
         const json = await res.json();
-        
+
         if (!res.ok) throw new Error(json.message || 'Gagal import');
 
         toast(json.message, 'success');
@@ -554,7 +566,7 @@ async function loadDeliveries() {
 
     deliveriesByCycle = {};
     (json.data || []).forEach(d => {
-      // ✅ FIX: index ganda (number & string) untuk customer_cycle_id / cycle_id
+      // index ganda (number & string) untuk customer_cycle_id / cycle_id
       const key = cycleKeyOf(d);
       if (key == null) return;
       deliveriesByCycle[key]         = d;
@@ -598,7 +610,9 @@ function renderCycles() {
 
   wrap.innerHTML = cycles.map(cc => renderCycleCard(cc)).join('');
 
+  // Init select2 untuk semua select di dalam card (kendaraan, status, ICS)
   initSelect2(wrap);
+
   // Bind events
   wrap.querySelectorAll('.cycle-card').forEach(card => {
     // Add item
@@ -611,7 +625,7 @@ function renderCycles() {
       btn.addEventListener('click', () => btn.closest('tr').remove());
     });
 
-    // Status badge update  (pakai jQuery .on, bukan addEventListener)
+    // Status badge update (pakai jQuery .on, bukan addEventListener, karena Select2 memicu event via jQuery)
     const statusSel = card.querySelector('[data-role="status"]');
     if (statusSel) {
       jQuery(statusSel).on('change', () => {
@@ -637,10 +651,10 @@ function renderCycles() {
 }
 
 function renderCycleCard(cc) {
-  // ✅ FIX: lookup tahan terhadap perbedaan tipe/key
+  // lookup tahan terhadap perbedaan tipe/key
   const existing = deliveriesByCycle[cc.id] || deliveriesByCycle[String(cc.id)] || {};
 
-  // ✅ FIX: prioritas status: dari server → cache save terakhir → default 'waiting'
+  // prioritas status: dari server → cache save terakhir → default 'waiting'
   const statusFromServer = normalizeStatus(existing.status ?? existing.delivery_status);
   const statusFromCache  = normalizeStatus(lastSavedStatus[cc.id] ?? lastSavedStatus[String(cc.id)]);
   const status    = statusFromServer || statusFromCache || 'waiting';
@@ -664,22 +678,16 @@ function renderCycleCard(cc) {
 
       <div class="grid-4">
         <div class="field" style="margin:0">
-            <label>Kendaraan</label>
-            <select class="select" data-role="vehicle_id">
-                <option value="">— Pilih kendaraan —</option>
-                ${vehicles.map(v => {
-                const label = [
-                    v.plate_number,
-                    v.tonase,
-                    v.jenis
-                ].filter(Boolean).join(' / ');
-                return `<option value="${v.id}" ${String(v.id) === String(existing.vehicle_id || '') ? 'selected' : ''}>
-                    ${esc(label)}
-                </option>`;
-                }).join('')}
-            </select>
-            <input type="hidden" data-role="vehicle_note" value="${esc(existing.vehicle_note || '')}" />
-            </div>
+          <label>Kendaraan</label>
+          <select class="select" data-role="vehicle_id">
+            <option value="">— Pilih kendaraan —</option>
+            ${vehicles.map(v => {
+              const label = [v.plate_number, v.tonase, v.jenis].filter(Boolean).join(' / ');
+              return `<option value="${v.id}" ${String(v.id) === String(existing.vehicle_id || '') ? 'selected' : ''}>${esc(label)}</option>`;
+            }).join('')}
+          </select>
+          <input type="hidden" data-role="vehicle_note" value="${esc(existing.vehicle_note || '')}" />
+        </div>
         <div class="field" style="margin:0">
           <label>Actual Departure</label>
           <input type="time" class="input" data-role="actual_departure"
@@ -734,20 +742,21 @@ function renderCycleCard(cc) {
 }
 
 function renderItemRow(it) {
-  // ✅ FIX: normalisasi nama field item (server bisa pakai beberapa variasi)
+  // normalisasi nama field item (server bisa pakai beberapa variasi)
   const itemId  = it.item_id ?? it.ics_item_id ?? it.id ?? '';
   const total   = it.total_delivery ?? it.total ?? 0;
   const plan    = it.plan_delivery  ?? it.plan  ?? 0;
-  const actual  = it.actual_delivery?? it.actual?? 0;
+  const actual  = it.actual_delivery ?? it.actual ?? 0;
 
   return `
     <tr>
       <td>
         <select class="select" data-role="item_id">
           <option value="">— Pilih ICS —</option>
-          ${items.map(m => `<option value="${m.id}" ${String(m.id)===String(itemId)?'selected':''}>
-            ${esc(m.ics_code || '')} — ${esc(m.ics_name || '')} - ${esc(m.part_number || '')}
-          </option>`).join('')}
+          ${items.map(m => {
+            const label = `${m.ics_code || ''} — ${m.ics_name || ''} - ${m.part_number || ''}`;
+            return `<option value="${m.id}" ${String(m.id)===String(itemId)?'selected':''}>${esc(label)}</option>`;
+          }).join('')}
         </select>
       </td>
       <td><input type="number" class="input sm" data-role="total_delivery" min="0" value="${total}" /></td>
@@ -770,7 +779,7 @@ function addItemRow(card, data) {
   if (!newTr) return;
   tbody.appendChild(newTr);
 
-  initSelect2(newTr);   // ← tambahan (harus setelah appendChild)
+  initSelect2(newTr);   // harus setelah appendChild
 
   newTr.querySelector('[data-act="remove-item"]')?.addEventListener('click', () => newTr.remove());
 }
@@ -844,13 +853,13 @@ async function saveAll() {
       return;
     }
 
-    // ✅ FIX: update cache status dari payload yang BARU disimpan
+    // update cache status dari payload yang BARU disimpan
     payload.cycles.forEach(c => {
       const st = normalizeStatus(c.status);
       if (st) lastSavedStatus[c.cycle_id] = st;
     });
 
-    // ✅ FIX: sinkronkan state lokal dari payload (jangan bergantung penuh
+    // sinkronkan state lokal dari payload (jangan bergantung penuh
     // pada response GET yang bisa saja tidak lengkap / key-nya beda).
     payload.cycles.forEach(c => {
       const key = c.cycle_id;
@@ -872,7 +881,7 @@ async function saveAll() {
 
     toast('Actual delivery tersimpan', 'success');
 
-    // ✅ FIX: render ulang dari state lokal, TIDAK memanggil loadDeliveries()
+    // render ulang dari state lokal, TIDAK memanggil loadDeliveries()
     // yang sebelumnya menimpa status jadi 'waiting'.
     renderCycles();
 
@@ -887,7 +896,7 @@ async function saveAll() {
 /* ============================================================
    INIT
    ============================================================ */
-$('fltDate').value = new Date().toISOString().slice(0,10);
+$('fltDate').value = todayLocal();
 $('btnLoad').addEventListener('click', loadDeliveries);
 $('btnSaveAll').addEventListener('click', saveAll);
 
