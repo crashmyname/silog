@@ -6,6 +6,7 @@
 <title>Actual Delivery · LogiBoard</title>
 <meta name="csrf-token" content="<?= (new \Bpjs\Framework\Core\Request())->csrfToken() ?>" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
 <style>
 :root{
   --bg:#f7f8fb; --panel:#fff; --panel-2:#fbfcfe;
@@ -123,6 +124,37 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .toast.show{transform:translate(-50%,0);opacity:1}
 .toast.ok{border-color:var(--green);color:var(--green)}
 .toast.err{border-color:var(--red);color:var(--red)}
+/* ===== Select2 theme ===== */
+.select2-container{width:100%!important}
+.select2-container--default .select2-selection--single{
+  height:auto;min-height:38px;display:flex;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;transition:.15s;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered{
+  color:var(--text);font-size:13.5px;line-height:1.5;padding:6px 30px 6px 12px;width:100%;
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder{color:var(--text-3)}
+.select2-container--default .select2-selection--single .select2-selection__arrow{height:100%;top:0;right:6px}
+.select2-container--default .select2-selection--single .select2-selection__arrow b{border-color:var(--text-3) transparent transparent transparent}
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b{border-color:transparent transparent var(--text-3) transparent}
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+}
+.select2-dropdown{
+  background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:8px;box-shadow:0 14px 36px rgba(15,23,42,.18);overflow:hidden;
+}
+.select2-container--default .select2-search--dropdown{padding:8px}
+.select2-container--default .select2-search--dropdown .select2-search__field{
+  background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field:focus{outline:none;border-color:var(--accent)}
+.select2-results__option{font-size:13px;padding:8px 12px}
+.select2-container--default .select2-results__option--selected{background:var(--accent-soft);color:var(--accent)}
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable{background:var(--accent);color:#fff}
+.items-table td .select2-container{min-width:260px}
 </style>
 </head>
 <body>
@@ -236,6 +268,8 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 <script>
 const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
 const $ = id => document.getElementById(id);
@@ -260,6 +294,33 @@ function toast(msg, type='info') {
   requestAnimationFrame(() => el.classList.add('show'));
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ============================================================
+   SELECT2 HELPER
+   ============================================================ */
+function initSelect2(root, opts = {}) {
+  jQuery(root).find('select.select').each(function () {
+    const $el = jQuery(this);
+    if ($el.hasClass('select2-hidden-accessible')) return; // sudah di-init
+
+    const firstOpt = this.options[0];
+    const placeholder = firstOpt && firstOpt.value === '' ? firstOpt.text : '';
+    const isStatus = this.dataset.role === 'status';
+
+    $el.select2({
+      width: '100%',
+      placeholder: placeholder,
+      dropdownAutoWidth: true,
+      // status cuma 6 pilihan, kotak search tidak perlu
+      minimumResultsForSearch: isStatus ? Infinity : 0,
+      language: {
+        noResults: () => 'Data tidak ditemukan',
+        searching: () => 'Mencari…',
+      },
+      ...opts,
+    });
+  });
 }
 
 /* ============================================================
@@ -316,6 +377,7 @@ async function loadMasters() {
   const sel = $('fltCustomer');
   sel.innerHTML = '<option value="">— Pilih customer —</option>' +
     customers.map(c => `<option value="${c.id}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
+  initSelect2(sel.parentElement);
 }
 
 let currentImportFile = null;
@@ -520,43 +582,40 @@ function renderCycles() {
 
   wrap.innerHTML = cycles.map(cc => renderCycleCard(cc)).join('');
 
+  initSelect2(wrap);
   // Bind events
   wrap.querySelectorAll('.cycle-card').forEach(card => {
     // Add item
     card.querySelector('[data-act="add-item"]')?.addEventListener('click', () => {
-        addItemRow(card, {});
+      addItemRow(card, {});
     });
 
     // Remove item
     card.querySelectorAll('[data-act="remove-item"]').forEach(btn => {
-        btn.addEventListener('click', () => btn.closest('tr').remove());
+      btn.addEventListener('click', () => btn.closest('tr').remove());
     });
 
-    // Status badge update
+    // Status badge update  (pakai jQuery .on, bukan addEventListener)
     const statusSel = card.querySelector('[data-role="status"]');
     if (statusSel) {
-        statusSel.addEventListener('change', () => {
+      jQuery(statusSel).on('change', () => {
         const badge = card.querySelector('.status-badge');
         badge.className = 'status-badge status-tag status-' + statusSel.value;
         badge.textContent = statusSel.options[statusSel.selectedIndex].text;
-        });
+      });
     }
 
     // Vehicle dropdown → update vehicle_note
     const vehSel = card.querySelector('[data-role="vehicle_id"]');
     if (vehSel) {
-        vehSel.addEventListener('change', () => {
+      jQuery(vehSel).on('change', () => {
         const vid = parseInt(vehSel.value || '0');
         const hidden = card.querySelector('[data-role="vehicle_note"]');
-        if (!vid) {
-            hidden.value = '';
-            return;
-        }
+        if (!vid) { hidden.value = ''; return; }
         const v = vehicles.find(x => x.id === vid);
         if (!v) return;
-        const label = [v.plate_number, v.tonase, v.jenis].filter(Boolean).join(' / ');
-        hidden.value = label;
-        });
+        hidden.value = [v.plate_number, v.tonase, v.jenis].filter(Boolean).join(' / ');
+      });
     }
   });
 }
@@ -688,13 +747,15 @@ function renderItemRow(it) {
 }
 
 function addItemRow(card, data) {
-  // ✅ FIX: hapus nested <tr> yang bikin DOM invalid
   const tbody = card.querySelector('[data-role="items-body"]');
   const wrapper = document.createElement('tbody');
   wrapper.innerHTML = renderItemRow(data).trim();
   const newTr = wrapper.firstElementChild;
   if (!newTr) return;
   tbody.appendChild(newTr);
+
+  initSelect2(newTr);   // ← tambahan (harus setelah appendChild)
+
   newTr.querySelector('[data-act="remove-item"]')?.addEventListener('click', () => newTr.remove());
 }
 
