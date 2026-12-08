@@ -154,7 +154,23 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .select2-results__option{font-size:13px;padding:8px 12px}
 .select2-container--default .select2-results__option--selected{background:var(--accent-soft);color:var(--accent)}
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable{background:var(--accent);color:#fff}
-.items-table td .select2-container{min-width:260px}
+.items-table th:first-child{width:38%}
+.items-table td:first-child{min-width:0}
+.items-table td .select2-container{min-width:0;max-width:100%}
+
+/* teks panjang di dropdown turun baris, bukan melebar */
+.select2-dropdown{max-width:min(520px,92vw)}
+.select2-results__option{
+  white-space:normal;
+  word-break:break-word;
+  line-height:1.4;
+}
+
+/* teks terpilih dipotong dengan titik-titik, tidak mendorong lebar */
+.select2-container--default .select2-selection--single .select2-selection__rendered{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.select2-dropdown.select2-wide{min-width:420px}
 </style>
 </head>
 <body>
@@ -308,12 +324,12 @@ function initSelect2(root, opts = {}) {
     const placeholder = firstOpt && firstOpt.value === '' ? firstOpt.text : '';
     const isStatus = this.dataset.role === 'status';
 
+    const isItem = this.dataset.role === 'item_id';
     $el.select2({
       width: '100%',
       placeholder: placeholder,
-      dropdownAutoWidth: true,
-      // status cuma 6 pilihan, kotak search tidak perlu
       minimumResultsForSearch: isStatus ? Infinity : 0,
+      dropdownCssClass: isItem ? 'select2-wide' : '',
       language: {
         noResults: () => 'Data tidak ditemukan',
         searching: () => 'Mencari…',
